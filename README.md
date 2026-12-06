@@ -33,7 +33,7 @@ Open **http://patchbox.local:5173** (or `:8080`) on a phone on the same network.
   pedalboard plays it too.
 - **Room**: Default (the organ's own church, or the piano's hall), None, or one of supersynth's rooms; the piano has
   its own setting.
-- **Piano presets**: default, bright, mellow, felt, concert, honky-tonk, long sustain, and Donner: the piano's own sound (Local Control back on, the synth silent; the switch is instant).
+- **Piano presets**: Donner, the piano's own sound (Local Control back on, the synth silent; the switch is instant), then default, bright, mellow, felt, concert, honky-tonk, long sustain.
 - **Volume** is the piano's volume knob; the Pi always plays at full level.
 
 Your choices are remembered across restarts.

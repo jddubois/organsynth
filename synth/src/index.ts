@@ -97,10 +97,10 @@ for (const r of ROCK_INSTRUMENTS) if (await rockAvailable(synth, r)) organs.push
 if (!organs.some((o) => o.id === state.organ)) state.organ = organs[0].id;
 
 const piano: Instrument = synth.add('grand-piano');
-// Piano mode's presets: the grand piano's own but 'studio' (much like 'default'), then 'donner',
-// the Donner's own sound (Local Control On, and the synth plays nothing).
+// Piano mode's presets: 'donner', the Donner's own sound (Local Control On, and the synth plays
+// nothing), then the grand piano's own but 'studio' (much like 'default').
 const DONNER = 'donner';
-const PIANO_PRESETS = [...Object.keys(piano.presets()).filter((p) => p !== 'studio'), DONNER];
+const PIANO_PRESETS = [DONNER, ...Object.keys(piano.presets()).filter((p) => p !== 'studio')];
 if (!PIANO_PRESETS.includes(state.pianoPreset)) state.pianoPreset = 'default';
 if (state.pianoPreset !== DONNER) piano.preset(state.pianoPreset);
 const donnerPlays = () => state.mode === 'piano' && state.pianoPreset === DONNER;

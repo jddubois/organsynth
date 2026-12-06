@@ -26,7 +26,7 @@ One Node process, run by pm2 (`ecosystem.config.js`, app `organsynth`):
   preset: the Donner's own sound, Local Control On, the synth's piano unrouted. `sendLocalControl()`
   sends the change the moment the mode or piano preset changes (from `routeMidi()`), with All
   Sound Off / All Notes Off (CC 120/123) when leaving it; On isn't repeated (the piano powers on
-  with it). Piano presets (`PIANO_PRESETS`) are the grand piano's own minus `studio`, plus `donner`. A watchdog exits the process if the audio output stops (e.g. JACK
+  with it). Piano presets (`PIANO_PRESETS`) are `donner` first, then the grand piano's own minus `studio`. A watchdog exits the process if the audio output stops (e.g. JACK
   restarted) so pm2 restarts it.
 - `src/presets.ts` — six registrations per organ, soft to loud (soft flute, flutes, principal,
   principal chorus, plenum, full organ), picked from each organ's own supersynth presets in
@@ -75,7 +75,7 @@ Volume is set on the piano; the Pi's DAC stays at 0 dB.
 **stopmanager/** (React/Vite/Tailwind) — the phone UI: organ/piano switch, organ picker (‹ › and a
 list), the six presets by name (equal-size buttons; `src/FitText.tsx` shrinks long names), piano
 presets (Donner among them), Manual → Pedal coupler (for the rock organ: the Rotor row, slow / fast / stop), room picker
-(hidden with the Donner preset). `npm run build` produces `dist/`,
+(disabled with the Donner preset). `npm run build` produces `dist/`,
 which the synth serves. `npm run dev` proxies `/api` to a synth on localhost:8080.
 
 **util/** — older Python/shell helpers (GPIO note sensor, MIDI file player).
