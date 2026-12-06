@@ -21,8 +21,12 @@ One Node process, run by pm2 (`ecosystem.config.js`, app `organsynth`):
   times each organ's trim. Room: 'auto' (the instrument's own), 'off' or a supersynth reverb
   preset, per mode. MIDI is played by the engine: `enableMidi('piano')` and
   `enableMidi('teensy')` (optional, reconnected after unplugging), routed by `routeMidi()` on
-  every mode and organ change; Local Control Off (CC 122 = 0) goes to the piano every second
-  with `sendMidi` (it forgets the setting when powered off). A watchdog exits the process if the audio output stops (e.g. JACK
+  every mode and organ change. Local Control Off (CC 122 = 0) goes to the piano every second
+  with `sendMidi` (it forgets the setting when powered off), except with the `donner` piano
+  preset: the Donner's own sound, Local Control On, the synth's piano unrouted. `sendLocalControl()`
+  sends the change the moment the mode or piano preset changes (from `routeMidi()`), with All
+  Sound Off / All Notes Off (CC 120/123) when leaving it; On isn't repeated (the piano powers on
+  with it). Piano presets (`PIANO_PRESETS`) are the grand piano's own minus `studio`, plus `donner`. A watchdog exits the process if the audio output stops (e.g. JACK
   restarted) so pm2 restarts it.
 - `src/presets.ts` — six registrations per organ, soft to loud (soft flute, flutes, principal,
   principal chorus, plenum, full organ), picked from each organ's own supersynth presets in
@@ -57,7 +61,7 @@ One Node process, run by pm2 (`ecosystem.config.js`, app `organsynth`):
 Organ mode routes the Donner (channel 1) to `organ.great` and the pedalboard (channel 2) to
 `organ.pedal`, notes only (`controllers: false`), so the sustain pedal can't hold organ pipes.
 Piano mode routes the Donner to the grand piano with its pedals (CC 64 sustain, continuous;
-CC 66 sostenuto; CC 67 soft) and leaves the pedalboard unrouted. The Donner's three pedals are
+CC 66 sostenuto; CC 67 soft), or to nothing with the `donner` preset, and leaves the pedalboard unrouted. The Donner's three pedals are
 on/off (0/127) and are sent on channels 1, 2 and 3 at once. supersynth's ALSA client
 (`supersynth`) subscribes each input only to its own device and refuses other connections, so
 amidiminder's connect-everything rules can't cross the piano and pedalboard.
@@ -70,7 +74,8 @@ Volume is set on the piano; the Pi's DAC stays at 0 dB.
 
 **stopmanager/** (React/Vite/Tailwind) — the phone UI: organ/piano switch, organ picker (‹ › and a
 list), the six presets by name (equal-size buttons; `src/FitText.tsx` shrinks long names), piano
-presets, Manual → Pedal coupler (for the rock organ: the Rotor row, slow / fast / stop), room picker. `npm run build` produces `dist/`,
+presets (Donner among them), Manual → Pedal coupler (for the rock organ: the Rotor row, slow / fast / stop), room picker
+(hidden with the Donner preset). `npm run build` produces `dist/`,
 which the synth serves. `npm run dev` proxies `/api` to a synth on localhost:8080.
 
 **util/** — older Python/shell helpers (GPIO note sensor, MIDI file player).

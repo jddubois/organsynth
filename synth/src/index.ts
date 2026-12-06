@@ -97,8 +97,13 @@ for (const r of ROCK_INSTRUMENTS) if (await rockAvailable(synth, r)) organs.push
 if (!organs.some((o) => o.id === state.organ)) state.organ = organs[0].id;
 
 const piano: Instrument = synth.add('grand-piano');
-if (!(state.pianoPreset in piano.presets())) state.pianoPreset = 'default';
-piano.preset(state.pianoPreset);
+// Piano mode's presets: the grand piano's own but 'studio' (much like 'default'), then 'donner',
+// the Donner's own sound (Local Control On, and the synth plays nothing).
+const DONNER = 'donner';
+const PIANO_PRESETS = [...Object.keys(piano.presets()).filter((p) => p !== 'studio'), DONNER];
+if (!PIANO_PRESETS.includes(state.pianoPreset)) state.pianoPreset = 'default';
+if (state.pianoPreset !== DONNER) piano.preset(state.pianoPreset);
+const donnerPlays = () => state.mode === 'piano' && state.pianoPreset === DONNER;
 
 // What organ mode plays: a church organ (stops on divisions) or a rock instrument.
 let registrations: Registration[] = [];
@@ -177,6 +182,28 @@ const PEDALBOARD = 'teensy';
 await synth.enableMidi(PIANO, { optional: true });
 await synth.enableMidi(PEDALBOARD, { optional: true });
 
+// Local Control: Off, so the piano's keys only send MIDI and its own sound stays silent, except
+// with the Donner preset, which is the piano's own sound. It is sent the moment the mode or the
+// piano preset changes. Off is sent again every second (the piano forgets it when switched off);
+// On isn't repeated, since the piano switches on with Local Control On.
+const localControl = (on: boolean) => Array.from({ length: 16 }, (_, ch) => [0xb0 | ch, 122, on ? 127 : 0]).flat();
+// All Sound Off and All Notes Off: what the piano was playing itself stops, sustain pedal or not.
+const SILENCE = Array.from({ length: 16 }, (_, ch) => [0xb0 | ch, 120, 0, 0xb0 | ch, 123, 0]).flat();
+let localOn: boolean | undefined;
+function sendLocalControl(force = false) {
+  const on = donnerPlays();
+  if (on === localOn && !force) return;
+  synth.sendMidi(PIANO, localOn && !on ? [...localControl(false), ...SILENCE] : localControl(on));
+  localOn = on;
+}
+setInterval(() => {
+  if (!donnerPlays()) synth.sendMidi(PIANO, localControl(false));
+}, 1000);
+synth.on('midiDevice', ({ device, name, connected }: { device?: string; name: string | null; connected: boolean }) => {
+  console.log(`${connected ? 'Connected' : 'Disconnected'} ${device}: ${name}`);
+  if (connected && device === PIANO) sendLocalControl(true);
+});
+
 function routeMidi() {
   // Notes only: the Donner's sustain pedal mustn't hold organ pipes (on the rock organ it
   // switches the speaker's speed instead; on the rock synth it sustains).
@@ -189,8 +216,10 @@ function routeMidi() {
   } else {
     organ?.midi(false); // the pedalboard is silent in piano mode
     rock?.midi(false);
-    piano.midi({ device: PIANO, channel: 1 }); // with its pedals: sustain (half-pedal), sostenuto, soft
+    // With its pedals: sustain (half-pedal), sostenuto, soft. The Donner preset plays nothing here.
+    piano.midi(donnerPlays() ? false : { device: PIANO, channel: 1 });
   }
+  sendLocalControl();
 }
 routeMidi();
 
@@ -207,15 +236,6 @@ synth.on('midi', (e: { type: string; device?: string; controller?: number; value
     setSpeaker(state.speaker === 'fast' ? 'slow' : 'fast');
     saveState();
   }
-});
-
-// Local Control Off, every second: the piano's keys then only send MIDI and its own sound stays
-// off (it forgets the setting when switched off).
-const LOCAL_OFF = Array.from({ length: 16 }, (_, ch) => [0xb0 | ch, 122, 0]).flat();
-setInterval(() => synth.sendMidi(PIANO, LOCAL_OFF), 1000);
-synth.on('midiDevice', ({ device, name, connected }: { device?: string; name: string | null; connected: boolean }) => {
-  console.log(`${connected ? 'Connected' : 'Disconnected'} ${device}: ${name}`);
-  if (connected && device === PIANO) synth.sendMidi(PIANO, LOCAL_OFF);
 });
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -262,9 +282,11 @@ function setRoom(room: string) {
 }
 
 function setPianoPreset(name: string) {
-  if (!(name in piano.presets())) throw new HttpError(400, `Unknown piano preset ${name}`);
+  if (!PIANO_PRESETS.includes(name)) throw new HttpError(400, `Unknown piano preset ${name}`);
+  const wasDonner = donnerPlays();
   state.pianoPreset = name;
-  piano.preset(name);
+  if (name !== DONNER) piano.preset(name);
+  if (donnerPlays() !== wasDonner) routeMidi(); // and Local Control, right away
 }
 
 async function snapshot() {
@@ -285,7 +307,7 @@ async function snapshot() {
     speakerSpeeds: SPEAKER_SPEEDS,
     rooms: ROOMS,
     pianoPreset: state.pianoPreset,
-    pianoPresets: Object.keys(piano.presets()),
+    pianoPresets: PIANO_PRESETS,
     devices: Object.fromEntries(synth.midiInputs().map((i: { device?: string; connected: boolean }) => [i.device === PIANO ? 'piano' : 'pedalboard', i.connected])),
     xruns: synth.xruns,
     cpu: synth.cpuLoad,

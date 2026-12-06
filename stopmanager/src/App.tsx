@@ -253,29 +253,31 @@ function App() {
         </div>
       )}
 
-      {/* Room */}
-      <div className="w-full max-w-lg mx-auto flex items-center gap-3">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-organ-text-muted w-16">ROOM</h2>
-        <div className="relative flex-1 rounded-2xl bg-organ-surface border-2 border-organ-border pl-4 pr-9 py-2.5">
-          <span className="text-base font-medium text-organ-text">{roomLabel(state.room)}</span>
-          <Chevron direction="down" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-organ-text-muted" />
-          <select
-            value={state.room}
-            onChange={(e) => {
-              setState({ ...state, room: e.target.value });
-              run("room", { room: e.target.value });
-            }}
-            aria-label="Room"
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          >
-            {state.rooms.map((room) => (
-              <option key={room} value={room}>
-                {roomLabel(room)}
-              </option>
-            ))}
-          </select>
+      {/* Room (not for the Donner's own sound: the synth isn't playing) */}
+      {!(state.mode === "piano" && state.pianoPreset === "donner") && (
+        <div className="w-full max-w-lg mx-auto flex items-center gap-3">
+          <h2 className="text-sm font-semibold uppercase tracking-widest text-organ-text-muted w-16">ROOM</h2>
+          <div className="relative flex-1 rounded-2xl bg-organ-surface border-2 border-organ-border pl-4 pr-9 py-2.5">
+            <span className="text-base font-medium text-organ-text">{roomLabel(state.room)}</span>
+            <Chevron direction="down" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-organ-text-muted" />
+            <select
+              value={state.room}
+              onChange={(e) => {
+                setState({ ...state, room: e.target.value });
+                run("room", { room: e.target.value });
+              }}
+              aria-label="Room"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            >
+              {state.rooms.map((room) => (
+                <option key={room} value={room}>
+                  {roomLabel(room)}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-      </div>
+      )}
 
       {error && <p className="text-center text-sm text-red-400">{error}</p>}
     </div>

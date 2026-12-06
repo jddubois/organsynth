@@ -6,7 +6,8 @@ pedalboard, with the sound coming out of the piano's own speakers.
 Sound comes from [supersynth](https://www.npmjs.com/package/@supersynth/core): 17 sampled church
 organs (`@supersynth/organs`), a rock organ with its rotary speaker, an analog-style rock synth,
 and a grand piano. The digital piano's internal sound is switched off
-(MIDI Local Control Off, re-sent every second), so its keys only play the Pi.
+(MIDI Local Control Off, re-sent every second), so its keys only play the Pi, except with the
+Donner piano preset, which turns it back on.
 
 ## Playing
 
@@ -32,7 +33,7 @@ Open **http://patchbox.local:5173** (or `:8080`) on a phone on the same network.
   pedalboard plays it too.
 - **Room**: Default (the organ's own church, or the piano's hall), None, or one of supersynth's rooms; the piano has
   its own setting.
-- **Piano presets**: default, bright, mellow, felt, concert, studio, honky-tonk, long sustain.
+- **Piano presets**: default, bright, mellow, felt, concert, honky-tonk, long sustain, and Donner: the piano's own sound (Local Control back on, the synth silent; the switch is instant).
 - **Volume** is the piano's volume knob; the Pi always plays at full level.
 
 Your choices are remembered across restarts.
